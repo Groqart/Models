@@ -105,15 +105,18 @@ public class GuiCreationScreenInterface extends GuiNPCInterface implements ISubG
         Keyboard.enableRepeatEvents(false);
     }
 	@Override
-    public void save(){
+	public void save(){
 		GuiNpcTextField.unfocus();
 		NBTTagCompound newCompound = playerdata.getNBT();
-    	if(!original.equals(newCompound)){
+		if(!original.equals(newCompound)){
 			ClientDataController.Instance().getPlayerData(player).setNBT(newCompound);
+			noppes.mpm.client.controller.ClientCacheController.putSkinRecord(
+					new noppes.mpm.SkinRecord(player.getCommandSenderName(), playerdata.url, playerdata.modelType, playerdata.headwear)
+			);
 			Client.sendData(EnumPacketServer.UPDATE_PLAYER_DATA, newCompound);
-    		original = newCompound;
-    	}
-    }
+			original = newCompound;
+		}
+	}
     
     public void openGui(GuiScreen gui){
     	save();

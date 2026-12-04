@@ -30,19 +30,22 @@ public class GuiCreationConfig extends GuiCreationScreenInterface implements ITe
 	}
 
     @Override
-    protected void actionPerformed(GuiButton btn) {
-    	super.actionPerformed(btn);
+	protected void actionPerformed(GuiButton btn) {
+		super.actionPerformed(btn);
 		if (btn.id != 46 || mc.theWorld == null)
 			return;
+		save(); // Применит текст из Skin Url, даже если курсор всё ещё в поле ввода
 		for (Object object : mc.theWorld.playerEntities) {
 			if (object instanceof EntityPlayer) {
-				ModelData data = ClientDataController.Instance().getPlayerData((EntityPlayer) object);
+				EntityPlayer p = (EntityPlayer) object;
+				ModelData data = ClientDataController.Instance().getPlayerData(p);
 				data.resourceInit = false;
 				data.resourceLoaded = false;
+				ClientCacheController.updateSkinRecord(p.getCommandSenderName(), data.url, data.modelType, data.headwear);
 			}
 		}
 		ClientCacheController.clearSkinData();
-    }
+	}
     
 
 	@Override

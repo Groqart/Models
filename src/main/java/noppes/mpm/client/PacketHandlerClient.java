@@ -56,9 +56,7 @@ public class PacketHandlerClient extends PacketHandlerServer{
 			ModelData playersData = ClientDataController.Instance().getPlayerData(player);
 			playersData.player = player;
 			playersData.setNBT(compound);
-		}
-		else if(type == EnumPacketClient.SYNC_SKIN_REGISTRY){
-			ClientCacheController.readSkinRegistry(Server.readNBT(buffer));
+			ClientCacheController.updateSkinRecord(player.getCommandSenderName(), playersData.url, playersData.modelType, playersData.headwear);
 		}
 		else if(type == EnumPacketClient.SEND_PLAYER_DATA){
 			ModelData data = null;
@@ -70,12 +68,16 @@ public class PacketHandlerClient extends PacketHandlerServer{
 				data = ModelData.getData(sendingPlayer);
 			}
 
-			if (data == null) {
-				return;
-			}
-
 			NBTTagCompound compound = Server.readNBT(buffer);
-			data.setNBT(compound);
+			if (data != null) {
+				data.setNBT(compound);
+			}
+			ClientCacheController.updateSkinRecord(
+					playerName,
+					compound.getString("CustomSkinUrl"),
+					compound.getInteger("ModelType"),
+					compound.hasKey("Headwear") ? compound.getByte("Headwear") : (byte) 2
+			);
 		}
 	}
 

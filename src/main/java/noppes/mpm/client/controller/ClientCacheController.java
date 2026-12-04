@@ -71,9 +71,21 @@ public class ClientCacheController {
         return skinRegistry.get(playerName.toLowerCase(Locale.ROOT));
     }
 
+    public static void putSkinRecord(SkinRecord record) {
+        if (record != null && !record.playerName.isEmpty()) {
+            skinRegistry.put(record.playerName.toLowerCase(Locale.ROOT), record);
+        }
+    }
+
     public static void createCache() {
         ClientDataController.Instance();
         loaded = true;
+    }
+
+    public static void updateSkinRecord(String playerName, String url, int modelType, byte headwear) {
+        if (playerName == null || playerName.isEmpty())
+            return;
+        skinRegistry.put(playerName.toLowerCase(Locale.ROOT), new SkinRecord(playerName, url, modelType, headwear));
     }
 
     public static void clearAllCache() {
@@ -86,8 +98,7 @@ public class ClientCacheController {
     public static void clearDataCache() {
         ClientDataController.ClearInstance();
         ClientCacheController.imageDataCache.clear();
-        skinRegistry.clear();
-    }
+       }
 
     public static void clearSkinData() {
         ClientCacheController.imageDataCache.clear();

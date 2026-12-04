@@ -5,7 +5,10 @@ plugins {
 
 group = 'noppes.mpm'
 version = '4.2-lite'
-archivesBaseName = 'MorePlayerModelsPlus-Lite'
+
+base {
+    archivesName = 'MorePlayerModelsPlus-Lite'
+}
 
 java {
     toolchain {

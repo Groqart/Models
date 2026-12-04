@@ -140,6 +140,9 @@ public class RenderMPM extends RenderPlayer {
 		float f = 1.0F;
 		GL11.glColor3f(f, f, f);
 		this.modelBipedMain.onGround = 0.0F;
+		this.modelBipedMain.isSneak = false;
+		this.modelBipedMain.isRiding = false;
+		this.modelBipedMain.aimedBow = false;
 		this.modelBipedMain.setRotationAngles(0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0625F, player);
 		this.modelBipedMain.renderArms(player, 0.0625F, true);
 	}

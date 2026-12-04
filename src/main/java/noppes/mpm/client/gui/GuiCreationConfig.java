@@ -48,11 +48,11 @@ public class GuiCreationConfig extends GuiCreationScreenInterface implements ITe
 	@Override
 	public void unFocused(GuiNpcTextField guiNpcTextField) {
 		if(guiNpcTextField.id == 52){
-			playerdata.url = guiNpcTextField.getText();
+			playerdata.url = guiNpcTextField.getText().trim();
 			playerdata.resourceInit = false;
 			playerdata.resourceLoaded = false;
 		} else if (guiNpcTextField.id == 53) {
-			playerdata.cloakUrl = guiNpcTextField.getText();
+			playerdata.cloakUrl = guiNpcTextField.getText().trim();
 			playerdata.cloak = (byte) (playerdata.cloakUrl.isEmpty() ? 0 : 1);
 		}
 	}

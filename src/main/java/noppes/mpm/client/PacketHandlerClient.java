@@ -48,6 +48,8 @@ public class PacketHandlerClient extends PacketHandlerServer{
 			ClientCacheController.clearSkinData();
 		}
 		else if(type == EnumPacketClient.LOGIN){
+			if (player == null)
+				return;
 			MorePlayerModels.HasServerSide = true;
 			NBTTagCompound compound = Server.readNBT(buffer);
 			ClientCacheController.createCache();
@@ -61,6 +63,8 @@ public class PacketHandlerClient extends PacketHandlerServer{
 		else if(type == EnumPacketClient.SEND_PLAYER_DATA){
 			ModelData data = null;
 			String playerName = Server.readString(buffer);
+			if (Minecraft.getMinecraft().theWorld == null)
+				return;
 			EntityPlayer sendingPlayer = Minecraft.getMinecraft().theWorld.getPlayerEntityByName(playerName);
 			if (sendingPlayer != null) {
 				data = ModelData.getData(sendingPlayer);

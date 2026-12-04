@@ -85,7 +85,7 @@ public class ModelMPM extends ModelBiped{
 			// Alex Version
 			this.bipedRightArm = (new ModelScaleRenderer(this, 40, 16));
 			this.bipedRightArm.addBox(-2.0F, -2.0F, -2.0F, 3, 12, 4, par1);
-			// this.bipedRightArm.setRotationPoint(-5.0F, 2.5F + par2, 0.0F);
+			this.bipedRightArm.setRotationPoint(-5.0F, 2.5F + par2, 0.0F);
 
 			this.bipedLeftArm = new ModelScaleRenderer(this, 32, 48);
 			this.bipedLeftArm.addBox(-1.0F, -2.0F, -2.0F, 3, 12, 4, par1);
@@ -277,7 +277,9 @@ public class ModelMPM extends ModelBiped{
 			bipedHeadwear.render(f);
 			return;
 		}
-		bipedHeadwear.showModel = isArmor || data.headwear == 1;
+		if (!isArmor) {
+			bipedHeadwear.showModel = data.headwear == 1;
+		}
 		headwear.isHidden = isArmor || data.headwear != 2;
 		if (!headwear.isHidden) {
 			headwear.rotateAngleX = bipedHeadwear.rotateAngleX;

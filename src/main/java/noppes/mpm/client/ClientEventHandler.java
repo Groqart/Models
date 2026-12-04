@@ -11,6 +11,7 @@ import net.minecraft.client.Minecraft;
 import noppes.mpm.MorePlayerModels;
 import noppes.mpm.client.controller.ClientCacheController;
 import noppes.mpm.client.gui.GuiCreationConfig;
+import noppes.mpm.client.gui.GuiCreationScreenInterface;
 
 public class ClientEventHandler {
 

@@ -58,6 +58,9 @@ public class PacketHandlerClient extends PacketHandlerServer{
 			playersData.setNBT(compound);
 			ClientCacheController.updateSkinRecord(player.getCommandSenderName(), playersData.url, playersData.modelType, playersData.headwear);
 		}
+		else if(type == EnumPacketClient.SYNC_SKIN_REGISTRY){
+			ClientCacheController.readSkinRegistry(Server.readNBT(buffer));
+		}
 		else if(type == EnumPacketClient.SEND_PLAYER_DATA){
 			ModelData data = null;
 			String playerName = Server.readString(buffer);

@@ -25,7 +25,7 @@ public class GuiCreationConfig extends GuiCreationScreenInterface implements ITe
 		addTextField(new GuiNpcTextField(52, this, guiLeft + 80, y, 200, 20, playerdata.url));
 		addLabel(new GuiNpcLabel(52, "config.skinurl", guiLeft, y + 5, 0xFFFFFF));
 		addTextField(new GuiNpcTextField(53, this, guiLeft + 80, y += 28, 200, 20, playerdata.cloakUrl));
-		addLabel(new GuiNpcLabel(53, "config.cloakurl", guiLeft, y + 5, 0xFFFFFF));
+		addLabel(new GuiNpcLabel(53, "config.capeurl", guiLeft, y + 5, 0xFFFFFF));
 		addButton(new GuiNpcButton(46, guiLeft, y + 32, 100, 20, "config.reloadskins"));
 	}
 

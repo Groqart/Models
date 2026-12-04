@@ -8,11 +8,8 @@ import cpw.mods.fml.common.event.FMLPreInitializationEvent;
 import cpw.mods.fml.common.event.FMLServerAboutToStartEvent;
 import cpw.mods.fml.common.network.FMLEventChannel;
 import cpw.mods.fml.common.network.NetworkRegistry;
-import net.minecraft.client.Minecraft;
-import net.minecraft.server.MinecraftServer;
 import net.minecraftforge.common.MinecraftForge;
 import noppes.mpm.config.LoadConfiguration;
-import noppes.mpm.config.legacy.LegacyConfig;
 import noppes.mpm.controllers.ModelDataController;
 
 import java.io.File;
@@ -29,16 +26,7 @@ public class MorePlayerModels {
 	public static FMLEventChannel Channel;
 	public static MorePlayerModels instance;
 	public static int Revision = 7;
-	public static File dir;
-	public static File presetDir;
-	
 	public static boolean HasServerSide = false;
-
-	public static String configPath;
-	public static String legacyPath;
-	public static boolean legacyExist;
-
-	public static LegacyConfig legacyConfig;
 
 	public MorePlayerModels(){
 		instance = this;
@@ -47,37 +35,7 @@ public class MorePlayerModels {
 	@EventHandler
 	public void load(FMLPreInitializationEvent ev) {
 		Channel = NetworkRegistry.INSTANCE.newEventDrivenChannel("MorePlayerModels");
-
-		MinecraftServer server = MinecraftServer.getServer();
-		String dir = "";
-		if (server != null)
-			dir = new File(".").getAbsolutePath();
-		else
-			dir = Minecraft.getMinecraft().mcDataDir.getAbsolutePath();
-
-		MorePlayerModels.dir = new File(dir,"moreplayermodels");
-		if(!MorePlayerModels.dir.exists())
-			MorePlayerModels.dir.mkdir();
-
-		MorePlayerModels.presetDir = new File(MorePlayerModels.dir,"presets");
-		if(!MorePlayerModels.presetDir.exists())
-			MorePlayerModels.presetDir.mkdir();
-
-		configPath = ev.getModConfigurationDirectory() + File.separator + "MorePlayerModelsPlus";
-		legacyPath = ev.getModConfigurationDirectory() + "/MorePlayerModels.cfg";
-
-		File configDir = new File(configPath);
-		if(!configDir.exists()){
-			// Convert Legacy Config to New Config if NO Config Folder Exists
-			File legacyFile = new File(legacyPath);
-			if(legacyFile.exists()){
-				System.out.println("Loading Legacy Config");
-				legacyExist = true;
-				legacyConfig = new LegacyConfig();
-				legacyConfig.init();
-			}
-		}
-		configPath += File.separator;
+		String configPath = ev.getModConfigurationDirectory() + File.separator + "MorePlayerModelsPlus" + File.separator;
 		LoadConfiguration.init(configPath);
 
 		proxy.load();

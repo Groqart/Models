@@ -1,21 +1,13 @@
 package noppes.mpm.client;
 
 import com.mojang.authlib.GameProfile;
-import com.mojang.authlib.minecraft.MinecraftProfileTexture;
 import com.mojang.authlib.minecraft.MinecraftProfileTexture.Type;
 import net.minecraft.block.Block;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.entity.AbstractClientPlayer;
-import net.minecraft.client.model.ModelBase;
 import net.minecraft.client.renderer.RenderBlocks;
 import net.minecraft.client.renderer.entity.*;
-import net.minecraft.client.renderer.texture.ITextureObject;
-import net.minecraft.client.renderer.texture.TextureManager;
 import net.minecraft.client.renderer.tileentity.TileEntitySkullRenderer;
-import net.minecraft.client.resources.SkinManager;
-import net.minecraft.entity.EntityList;
-import net.minecraft.entity.EntityLivingBase;
-import net.minecraft.entity.item.EntityItem;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.init.Items;
 import net.minecraft.item.EnumAction;
@@ -23,8 +15,6 @@ import net.minecraft.item.ItemBlock;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTUtil;
-import net.minecraft.scoreboard.ScoreObjective;
-import net.minecraft.scoreboard.Scoreboard;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.StringUtils;
 import net.minecraftforge.client.IItemRenderer;
@@ -32,13 +22,8 @@ import net.minecraftforge.client.MinecraftForgeClient;
 import noppes.mpm.ModelData;
 import noppes.mpm.client.controller.ClientCacheController;
 import noppes.mpm.client.model.ModelMPM;
-import noppes.mpm.client.model.ModelRenderPassHelper;
-import noppes.mpm.constants.EnumAnimation;
 import org.lwjgl.opengl.GL11;
 
-import java.io.File;
-import java.lang.reflect.Method;
-import java.util.Map;
 import java.util.UUID;
 
 import static net.minecraftforge.client.IItemRenderer.ItemRenderType.EQUIPPED;
@@ -63,10 +48,6 @@ public class RenderMPM extends RenderPlayer {
 	public static final ModelMPM alex32armorChest = new ModelMPM(1,1);
 	public static final ModelMPM alex32armor = new ModelMPM(0.5F,1);
 
-	public RendererLivingEntity renderEntity;
-	public EntityLivingBase entity;
-	public ModelRenderPassHelper renderpass = new ModelRenderPassHelper();
-
 	public static final ResourceLocation steve64Skin = new ResourceLocation("moreplayermodels:textures/skins/steve.png");
 	public static final ResourceLocation alexSkin = new ResourceLocation("moreplayermodels:textures/skins/alex.png");
 
@@ -78,77 +59,45 @@ public class RenderMPM extends RenderPlayer {
 		this.modelArmorChestplate = new ModelMPM(1.0f, 0);
 	}
 
-	public void setModelData(ModelData data, EntityLivingBase entity){
+	public void setModelData(ModelData data){
 		this.data = data;
 		this.setModelType(data);
-		modelBipedMain.setPlayerData(data, entity);
-		modelArmorChestplate.setPlayerData(data, entity);
-		modelArmor.setPlayerData(data, entity);
-	}
-
-	@Override
-	protected void passSpecialRender(EntityLivingBase base, double x, double y, double z)
-	{
-		passSpecialExternal(base, x, y, z);
-	}
-
-	public void passSpecialExternal(EntityLivingBase base, double x, double y, double z){
-		if(data.isSleeping() || data.animation == EnumAnimation.CRAWLING)
-			y -= 1.5;
-		else if(data != null)
-			y -= data.getBodyY();
-		base.isSneaking();
-		if(data.animation == EnumAnimation.SITTING)
-			y -= 0.6;
-		super.passSpecialRender(base, x, y, z);
-		EntityPlayer player = (EntityPlayer) base;
-
-		Scoreboard scoreboard = ((EntityPlayer)base).getWorldScoreboard();
-		ScoreObjective scoreobjective = scoreboard.func_96539_a(2);
-		if(scoreobjective != null)
-			y += 0.3;
-
-		if (this.func_110813_b(base))
-			ChatMessages.getChatMessages(player.getCommandSenderName()).renderMessages(x, y + 0.7 + player.height, z);
-	}
-
-	@Override
-	public void doRender(AbstractClientPlayer player, double p_76986_2_, double p_76986_4_, double p_76986_6_, float p_76986_8_, float p_76986_9_){
-		super.doRender(player, p_76986_2_, p_76986_4_, p_76986_6_, p_76986_8_, p_76986_9_);
+		modelBipedMain.setPlayerData(data);
+		modelArmorChestplate.setPlayerData(data);
+		modelArmor.setPlayerData(data);
 	}
 
 
 	public void loadPlayerResource(EntityPlayer pl, ModelData data) {
 		AbstractClientPlayer player = (AbstractClientPlayer) pl;
-		data.textureLocation = null;
-		if(data.url != null && !data.url.isEmpty()){
-			if(!data.url.startsWith("http://") && !data.url.startsWith("https://")){
-				ResourceLocation location = new ResourceLocation(data.url);
-				try{
-					data.textureLocation = ClientCacheController.getTexture(location.getResourcePath()).getLocation();
-				}
-				catch(Exception e){
-					if(data.modelType == 2)
-						location = alexSkin;
-					else if (data.modelType == 1)
-						location = steve64Skin;
-					else
-						location = AbstractClientPlayer.locationStevePng;
-
+		String url = data.url == null ? "" : data.url.trim();
+		if (!url.isEmpty()) {
+			if (!url.startsWith("http://") && !url.startsWith("https://")) {
+				ResourceLocation location = new ResourceLocation(url);
+				try {
+					ImageData image = ClientCacheController.getTexture(location.getResourcePath());
+					data.textureLocation = image.getLocation();
+				} catch (Exception exception) {
+					data.textureLocation = null;
 					data.resourceInit = false;
 				}
-				setPlayerTexture(player, location);
+			} else {
+				ResourceLocation location = new ResourceLocation("skins/" + (data.modelType + "_" + url).hashCode());
+				ImageData image = ClientCacheController.getPlayerSkin(url, data.modelType > 0, location);
+				data.textureLocation = image.getLocation();
 			}
-			else{
-				ResourceLocation location = new ResourceLocation("skins/" + (data.modelType + "_" + data.url).hashCode());
-				ImageData imageData = ClientCacheController.getPlayerSkin(data.url, data.modelType > 0, location);
-				data.textureLocation = imageData.getLocation();
-				setPlayerTexture(player, data.textureLocation == null ? player.getLocationSkin() : data.textureLocation);
+			if (data.textureLocation != null) {
+				data.hadCustomTexture = true;
+				setPlayerTexture(player, data.textureLocation);
 			}
 			return;
 		}
+		if (data.hadCustomTexture) {
+			setPlayerTexture(player, null);
+			data.hadCustomTexture = false;
+		}
+		data.textureLocation = null;
 		data.resourceLoaded = true;
-		setPlayerTexture(player, player.getLocationSkin());
 	}
 
 
@@ -171,14 +120,14 @@ public class RenderMPM extends RenderPlayer {
 
 
 		boolean hasCustomUrl = data.url != null && !data.url.isEmpty();
-		if(data.resourceInit && data.textureLocation != null){
+		if(data.resourceInit && data.textureLocation != null && (hasCustomUrl || !data.hadCustomTexture)){
 			if(hasCustomUrl){
 				ImageData imageData = ClientCacheController.getTextureUnsafe(data.textureLocation.getResourcePath());
 				if(imageData == null || !imageData.imageLoaded()){
 					data.resourceInit = false;
 				}
 			}
-			 setPlayerTexture((AbstractClientPlayer) player, data.textureLocation);
+				setPlayerTexture((AbstractClientPlayer) player, data.textureLocation);
 		}
 
 		if((!data.resourceInit || (hasCustomUrl && data.textureLocation == null)) && lastSkinTick > RenderEvent.MaxSkinTick){
@@ -186,7 +135,7 @@ public class RenderMPM extends RenderPlayer {
 			loadPlayerResource(player, data);
 			data.resourceInit = true;
 		}
-		setModelData(data, player);
+		setModelData(data);
 
 		float f = 1.0F;
 		GL11.glColor3f(f, f, f);
@@ -201,12 +150,9 @@ public class RenderMPM extends RenderPlayer {
 		if (itemstack1 != null)
 		{
 			GL11.glPushMatrix();
-			float y = (data.arms.scaleY - 1) * 0.7f;
-
-			float x = (1 - data.body.scaleX) * 0.25f + (1 - data.arms.scaleX) * 0.075f;
-			GL11.glTranslatef(x, data.getBodyY(), 0);
+			GL11.glTranslatef(0.0F, 0.0F, 0.0F);
 			this.modelBipedMain.bipedRightArm.postRender(0.0625F);
-			GL11.glTranslatef(-0.0625F, 0.4375F + y, 0.0625F);
+			GL11.glTranslatef(-0.0625F, 0.4375F, 0.0625F);
 
 			if (par1AbstractClientPlayer.fishEntity != null)
 			{
@@ -304,76 +250,12 @@ public class RenderMPM extends RenderPlayer {
 		}
 	}
 
-	@Override
-	protected void rotateCorpse(EntityLivingBase par1EntityLiving, float par2, float par3, float par4)
-	{
-		byte options = shouldRotateCorpse(par1EntityLiving, par2, par3, par4, false);
-		if(options < 2)
-			super.rotateCorpse(par1EntityLiving, par2, par3, par4);
-	}
-
-	// 0 -- No MPM Operation
-	// 1 -- MPM Operation - Super.
-	// 2 -- MPM Operation - No Super
-	public byte shouldRotateCorpse(EntityLivingBase par1EntityLiving, float par2, float par3, float par4, boolean manual) {
-		EntityPlayer player = (EntityPlayer) par1EntityLiving;
-		if(!player.isEntityAlive()){
-			return 0;
-		}
-
-		byte options = 0;
-		if(player.ridingEntity != null){
-			GL11.glTranslatef(0, data.getLegsY(), 0);
-			options = 1;
-		}
-		if (data.animation == EnumAnimation.SITTING){
-			GL11.glTranslatef(0, -0.6f + data.getLegsY(), 0);
-			options = 1;
-		}
-
-		if (data.animation == EnumAnimation.SLEEPING_EAST) {
-			GL11.glRotatef(0, 0.0F, 1.0F, 0.0F);
-			GL11.glTranslatef(1.6f + data.offsetY(), 0.05f, 0);
-			GL11.glRotatef(getDeathMaxRotation(player), 0.0F, 0.0F, 1.0F);
-			GL11.glRotatef(270F, 0.0F, 1.0F, 0.0F);
-			return 2;
-		} else if (data.animation == EnumAnimation.SLEEPING_NORTH) {
-			GL11.glRotatef(90, 0.0F, 1.0F, 0.0F);
-			GL11.glTranslatef(1.6f + data.offsetY(), 0.05f, 0);
-			GL11.glRotatef(getDeathMaxRotation(player), 0.0F, 0.0F, 1.0F);
-			GL11.glRotatef(270F, 0.0F, 1.0F, 0.0F);
-			return 2;
-		} else if (data.animation == EnumAnimation.SLEEPING_WEST) {
-			GL11.glRotatef(180, 0.0F, 1.0F, 0.0F);
-			GL11.glTranslatef(1.6f + data.offsetY(), 0.05f, 0);
-			GL11.glRotatef(getDeathMaxRotation(player), 0.0F, 0.0F, 1.0F);
-			GL11.glRotatef(270F, 0.0F, 1.0F, 0.0F);
-			return 2;
-		} else if (data.animation == EnumAnimation.SLEEPING_SOUTH) {
-			GL11.glRotatef(270, 0.0F, 1.0F, 0.0F);
-			GL11.glTranslatef(1.6f + data.offsetY(), 0.05f, 0);
-			GL11.glRotatef(getDeathMaxRotation(player), 0.0F, 0.0F, 1.0F);
-			GL11.glRotatef(270F, 0.0F, 1.0F, 0.0F);
-			return 2;
-		} else if (data.animation == EnumAnimation.CRAWLING) {
-			GL11.glTranslatef(0, 0.2f, 0);
-			super.rotateCorpse(par1EntityLiving, par2, par3, par4);
-			GL11.glTranslatef(0, 0f, 1.5f);
-			GL11.glRotatef(-90, 1.0F, 0F, 0.0F);
-			return 2;
-		} else {
-			return options;
-		}
-	}
-
 	public void renderHelmet(EntityPlayer entityPlayer) {
 		ItemStack itemstack = entityPlayer.inventory.armorItemInSlot(3);
 		if(itemstack == null)
 			return;
 		GL11.glPushMatrix();
-		GL11.glTranslatef(0, data.getBodyY(), 0);
 		this.modelBipedMain.bipedHead.postRender(0.0625F);
-		GL11.glScalef(data.head.scaleX, data.head.scaleY, data.head.scaleZ);
 		float f1;
 
 		if (itemstack.getItem() instanceof ItemBlock)
@@ -418,120 +300,9 @@ public class RenderMPM extends RenderPlayer {
 
 	}
 
-	public void renderBackitem(EntityPlayer player) {
-		ItemStack itemstack = data.backItem;
-		if(itemstack == null || ItemStack.areItemStacksEqual(itemstack,player.inventory.getCurrentItem()))
-			return;
-		Block block = null;
-		if (itemstack.getItem() instanceof ItemBlock)
-			block = Block.getBlockFromItem(itemstack.getItem());
-
-		if (itemstack.getItemSpriteNumber() == 0 && block != null && RenderBlocks.renderItemIn3d(block.getRenderType()))
-			return;
-		GL11.glPushMatrix();
-		EntityItem entity = new EntityItem(player.worldObj);
-		entity.hoverStart = 0;
-		entity.rotationYaw = 0;
-		entity.setEntityItemStack(itemstack);
-
-		if(data.animation == EnumAnimation.DANCING){
-			float dancing = player.ticksExisted / 4f;
-			GL11.glTranslatef((float)Math.sin(dancing) * 0.015F, 0.0F, 0.0F);
-		}
-
-		GL11.glTranslatef(0, data.getBodyY(), 2.2f * 0.065f * data.body.scaleZ);
-		modelBipedMain.bipedBody.postRender(0.065f);
-		if(itemstack.getItem() == Items.bow){
-			GL11.glTranslatef(0, -3 * 0.065f, 0);
-			GL11.glScalef(1.7f, 1.7f, 1.7f);
-		}
-		if(itemstack.getItem().isFull3D()){
-			GL11.glScalef(1.7f, 1.7f, 1.7f);
-		}
-		else{
-			GL11.glTranslatef(0, 7 * 0.065f, 0);
-			GL11.glRotatef(180, 1, 0, 0);
-		}
-		boolean isFancy = this.renderManager.options.fancyGraphics;
-		this.renderManager.options.fancyGraphics = true;
-
-		int stack = itemstack.stackSize;
-		itemstack.stackSize = 1;
-
-		RenderItem render = (RenderItem) RenderManager.instance.getEntityRenderObject(entity);
-		render.doRender(entity, 0, 0, 0, 0, 0);
-		GL11.glPopMatrix();
-
-		this.renderManager.options.fancyGraphics = isFancy;
-		itemstack.stackSize = stack;
-	}
-
-	public void setEntity(EntityLivingBase entity) {
-		ModelBase model = null;
-		renderEntity = null;
-		this.entity = entity;
-		if(entity != null){
-			renderEntity = (RendererLivingEntity) RenderManager.instance.getEntityRenderObject(entity);
-			model = MPMRendererHelper.getMainModel(renderEntity);
-
-			if(EntityList.getEntityString(entity).equals("doggystyle.Dog")){
-				try {
-					Method m = entity.getClass().getMethod("getBreed");
-					Object breed = m.invoke(entity);
-					m = breed.getClass().getMethod("getModel");
-					model = (ModelBase) m.invoke(breed);
-					model.getClass().getMethod("setPosition", int.class).invoke(model, 0);
-				} catch (Exception e) {
-					e.printStackTrace();
-				}
-			}
-			renderPassModel = renderpass;
-			renderpass.renderer = renderEntity;
-			renderpass.entity = entity;
-		}
-		modelBipedMain.entityModel = modelArmorChestplate.entityModel = modelArmor.entityModel = model;
-		modelBipedMain.entity = modelArmorChestplate.entity = modelArmor.entity = entity;
-	}
-
-	@Override
-	protected void renderEquippedItems(EntityLivingBase entityliving, float f){
-		if(renderEntity != null)
-			MPMRendererHelper.renderEquippedItems(entity, f, renderEntity);
-		else
-			super.renderEquippedItems(entityliving, f);
-	}
-
-	@Override
-	protected int shouldRenderPass(EntityLivingBase par1EntityLivingBase, int par2, float par3){
-		if(renderEntity != null){
-			if(renderPassModel != null)
-				renderPassModel.isChild = entity.isChild();
-			return MPMRendererHelper.shouldRenderPass(entity, par2, par3, renderEntity);
-		}
-		return this.shouldRenderPass((AbstractClientPlayer)par1EntityLivingBase, par2, par3);
-	}
-
-	@Override
-	public void preRenderCallback(EntityLivingBase entityliving, float f){
-		float ff = 1;
-		GL11.glScalef((ff / 5) * data.size, (ff / 5) * data.size, (ff / 5) * data.size);
-		if(renderEntity != null){
-			MPMRendererHelper.preRenderCallback(entity, f, renderEntity);
-		}
-		else
-			super.preRenderCallback(entityliving, f);
-	}
-
-	@Override
-	protected float handleRotationFloat(EntityLivingBase par1EntityLivingBase, float par2){
-		if(renderEntity != null){
-			return MPMRendererHelper.handleRotationFloat(entity, par2, renderEntity);
-		}
-		return super.handleRotationFloat(par1EntityLivingBase, par2);
-	}
 	@Override
 	protected ResourceLocation getEntityTexture(AbstractClientPlayer player){
-		return MPMRendererHelper.getResource(player, renderEntity, entity);
+		return player.getLocationSkin();
 	}
 
 	public void setModelType(ModelData data){

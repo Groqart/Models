@@ -1,24 +1,10 @@
 package noppes.mpm.constants;
 
 public enum EnumParts {
-	EARS("ears"),
-	HORNS("horns"),
-	HAIR("hair"),
-	MOHAWK("mohawk"),
-	SNOUT("snout"),
-	BEARD("beard"),
-	TAIL("tail"),
-	CLAWS("claws"),
-	LEGS("legs"),
-	FIN("fin"),
-	SKIRT("skirt"),
-	WINGS("wings"),
 	HEAD("head"),
 	BODY("body"),
-	BREASTS("breasts"),
-	PARTICLES("particles"),
 	ARMS("arms"),
-	CAPE("cape");
+	LEGS("legs");
 
 	public String name;
 

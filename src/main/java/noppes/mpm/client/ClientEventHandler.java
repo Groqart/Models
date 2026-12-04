@@ -10,7 +10,7 @@ import cpw.mods.fml.relauncher.Side;
 import net.minecraft.client.Minecraft;
 import noppes.mpm.MorePlayerModels;
 import noppes.mpm.client.controller.ClientCacheController;
-import noppes.mpm.client.gui.GuiCreationScreenInterface;
+import noppes.mpm.client.gui.GuiCreationConfig;
 
 public class ClientEventHandler {
 
@@ -22,7 +22,7 @@ public class ClientEventHandler {
 		if(mc == null || mc.thePlayer == null || !ClientProxy.Screen.isPressed())
 			return;
 		if(mc.currentScreen == null)
-			mc.displayGuiScreen(new GuiCreationScreenInterface());
+			mc.displayGuiScreen(new GuiCreationConfig());
 		else if(mc.currentScreen instanceof GuiCreationScreenInterface)
 			mc.setIngameFocus();
 	}

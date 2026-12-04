@@ -3,9 +3,19 @@ plugins {
     id 'com.gtnewhorizons.retrofuturagradle' version '2.0.6'
 }
 
-version = "4.2-lite"
-group = "noppes.mpm"
-archivesBaseName = "MorePlayerModelsPlus-Lite"
+group = 'noppes.mpm'
+version = '4.2-lite'
+archivesBaseName = 'MorePlayerModelsPlus-Lite'
+
+java {
+    toolchain {
+        languageVersion.set(JavaLanguageVersion.of(8))
+    }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}
 
 minecraft {
     mcVersion = '1.7.10'
@@ -14,60 +24,20 @@ minecraft {
     username = 'Developer'
 }
 
-java {
-    sourceCompatibility = JavaVersion.VERSION_1_8
-    targetCompatibility = JavaVersion.VERSION_1_8
+def atFile = file('src/main/resources/META-INF/moreplayermodels_at.cfg')
+tasks.named('deobfuscateMergedJarToSrg').configure {
+    accessTransformerFiles.from(atFile)
 }
-
-tasks.withType(JavaCompile).configureEach {
-    options.encoding = 'UTF-8'
+tasks.named('srgifyBinpatchedJar').configure {
+    accessTransformerFiles.from(atFile)
 }
-
-dependencies {
-    // you may put jars on which you depend on in ./libs
-    // or you may define them like so..
-    //compile "some.group:artifact:version:classifier"
-    //compile "some.group:artifact:version"
-
-    // real examples
-    //compile 'com.mod-buildcraft:buildcraft:6.0.8:dev'  // adds buildcraft to the dev env
-    //compile 'com.googlecode.efficient-java-matrix-library:ejml:0.24' // adds ejml to the dev env
-
-    // for more info...
-    // http://www.gradle.org/docs/current/userguide/artifact_dependencies_tutorial.html
-    // http://www.gradle.org/docs/current/userguide/dependency_management.html
-
-}
-
-processResources
-        {
-            // this will ensure that this task is redone when the versions change.
-            inputs.property "version", project.version
-            inputs.property "mcversion", project.minecraft.version
-
-            // replace stuff in mcmod.info, nothing else
-            from(sourceSets.main.resources.srcDirs) {
-                include 'mcmod.info'
-
-                // replace version and mcversion
-                expand 'version':project.version, 'mcversion':project.minecraft.version
-            }
-
-            // copy everything else, thats not the mcmod.info
-            from(sourceSets.main.resources.srcDirs) {
-                exclude 'mcmod.info'
-            }
-        }
-
 
 jar {
     manifest {
-        attributes(
-                'FMLAT': "moreplayermodels_at.cfg"
-        )
+        attributes 'FMLAT': 'moreplayermodels_at.cfg'
     }
 }
 
-def atFile = file('src/main/resources/META-INF/moreplayermodels_at.cfg')
-tasks.deobfuscateMergedJarToSrg.accessTransformerFiles.from(atFile)
-tasks.srgifyBinpatchedJar.accessTransformerFiles.from(atFile)
+processResources {
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+}

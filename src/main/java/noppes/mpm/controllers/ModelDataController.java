@@ -13,24 +13,25 @@ import noppes.mpm.util.CacheHashMap;
 
 import java.io.File;
 import java.io.FileInputStream;
-import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
-import java.util.UUID;
-import java.util.concurrent.Executor;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.Executor;
 import java.util.concurrent.Executors;
 
 public class ModelDataController {
 	public static ModelDataController Instance;
-	public HashMap<String, String> nameUUIDs;
 	public final Map<String, SkinRecord> skinRegistry = new ConcurrentHashMap<>();
 	private final CacheHashMap<String, CacheHashMap.CachedObject<ModelData>> modelDataCache = new CacheHashMap<>(60 * 60 * 1000);
 	public static Executor modelDataThread;
 
 	public ModelDataController(){
 		Instance = this;
-		modelDataThread = Executors.newSingleThreadExecutor();
+		modelDataThread = Executors.newSingleThreadExecutor(runnable -> {
+			Thread thread = new Thread(runnable, "MPM-Save");
+			thread.setDaemon(true);
+			return thread;
+		});
 	}
 
 	public static File getSaveDir(){
@@ -154,27 +155,4 @@ public class ModelDataController {
 		return data;
 	}
 
-	public static EntityPlayer getPlayerFromUUID(UUID uuid) {
-		MinecraftServer server = MinecraftServer.getServer();
-		if (server != null) {
-			for (Object playerObj : server.getConfigurationManager().playerEntityList) {
-				if (playerObj instanceof EntityPlayer) {
-					EntityPlayer player = (EntityPlayer) playerObj;
-					if (player.getUniqueID().equals(uuid)) {
-						return player;
-					}
-				}
-			}
-		}
-		return null;
-	}
-
-	public String hasPlayer(String username) {
-		for(String name : nameUUIDs.keySet()){
-			if(name.equalsIgnoreCase(username))
-				return name;
-		}
-
-		return "";
-	}
 }

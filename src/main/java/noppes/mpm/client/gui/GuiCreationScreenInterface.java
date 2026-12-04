@@ -3,7 +3,6 @@ package noppes.mpm.client.gui;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiButton;
 import net.minecraft.client.gui.GuiScreen;
-import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.nbt.NBTTagCompound;
 import noppes.mpm.ModelData;
@@ -16,8 +15,6 @@ import org.lwjgl.input.Mouse;
 
 
 public class GuiCreationScreenInterface extends GuiNPCInterface implements ISubGuiListener, ISliderListener {
-	public EntityLivingBase entity;
-	
 	private boolean saving = false;
 	protected boolean hasSaving = true;
 	public int active = -1;
@@ -107,9 +104,10 @@ public class GuiCreationScreenInterface extends GuiNPCInterface implements ISubG
     public void onGuiClosed(){
         Keyboard.enableRepeatEvents(false);
     }
-    @Override
+	@Override
     public void save(){
-    	NBTTagCompound newCompound = playerdata.getNBT();
+		GuiNpcTextField.unfocus();
+		NBTTagCompound newCompound = playerdata.getNBT();
     	if(!original.equals(newCompound)){
 			ClientDataController.Instance().getPlayerData(player).setNBT(newCompound);
 			Client.sendData(EnumPacketServer.UPDATE_PLAYER_DATA, newCompound);

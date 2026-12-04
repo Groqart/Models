@@ -31,15 +31,24 @@ public class ImageData {
     }
 
     public ImageData(String directory) {
-        this.location = new ResourceLocation(directory);
-        if (directory.startsWith("https://")) {
+        if (directory.startsWith("http://") || directory.startsWith("https://")) {
+            this.location = new ResourceLocation("cloaks/" + directory.hashCode());
             this.isUrl = true;
             TextureManager texturemanager = Minecraft.getMinecraft().getTextureManager();
-            this.imageDownloadAlt = new ImageDownloadAlt(null, directory, new ResourceLocation("customnpcs:textures/gui/invisible.png"), new ImageBufferDownloadAlt(true, false));
+            this.imageDownloadAlt = new ImageDownloadAlt(null, directory, SkinManager.field_152793_a, new ImageBufferDownloadAlt(true, false));
             texturemanager.loadTexture(this.location, this.imageDownloadAlt);
         } else {
+            this.location = new ResourceLocation(directory);
             this.isUrl = false;
         }
+    }
+
+    public ImageData(String url, ResourceLocation resource) {
+        this.location = resource;
+        this.isUrl = true;
+        TextureManager texturemanager = Minecraft.getMinecraft().getTextureManager();
+        this.imageDownloadAlt = new ImageDownloadAlt(null, url, SkinManager.field_152793_a, new ImageBufferDownloadAlt(true, false));
+        texturemanager.loadTexture(this.location, this.imageDownloadAlt);
     }
 
     public void bindTexture() {

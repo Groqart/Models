@@ -2,9 +2,9 @@ pluginManagement {
     repositories {
         maven {
             name = 'GTNH Maven'
-            url = uri('https://nexus.gtnewhorizons.com/repository/public/')
+            url = 'https://nexus.gtnewhorizons.com/repository/public/'
             mavenContent {
-                includeGroupByRegex 'com\\.gtnewhorizons\\..+'
+                includeGroup 'com.gtnewhorizons.retrofuturagradle'
                 includeGroup 'com.gtnewhorizons'
             }
         }
@@ -17,4 +17,4 @@ plugins {
     id 'org.gradle.toolchains.foojay-resolver-convention' version '1.0.0'
 }
 
-rootProject.name = 'moreplayermodels-plus-lite'
+rootProject.name = 'groqart-models'

@@ -35,6 +35,16 @@ public class ClientCacheController {
         }
     }
 
+    public static ImageData getTexture(String url, ResourceLocation resource) {
+        String key = resource.getResourcePath();
+        synchronized (imageDataCache) {
+            if (!imageDataCache.containsKey(key)) {
+                imageDataCache.put(key, new CacheHashMap.CachedObject<>(new ImageData(url, resource)));
+            }
+            return imageDataCache.get(key).getObject();
+        }
+    }
+
     public static ImageData getTextureUnsafe(String directory) {
         synchronized (imageDataCache) {
             if (!imageDataCache.containsKey(directory)) {

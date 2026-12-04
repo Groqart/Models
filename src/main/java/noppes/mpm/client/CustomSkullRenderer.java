@@ -61,6 +61,7 @@ public class CustomSkullRenderer extends TileEntitySkullRenderer {
         }
 
         bindTexture(loadedLocation);
+        GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
         boolean cullEnabled = GL11.glIsEnabled(GL11.GL_CULL_FACE);
         boolean rescaleEnabled = GL11.glIsEnabled(GL12.GL_RESCALE_NORMAL);
         boolean alphaEnabled = GL11.glIsEnabled(GL11.GL_ALPHA_TEST);
@@ -71,6 +72,7 @@ public class CustomSkullRenderer extends TileEntitySkullRenderer {
                 switch (facing) {
                     case 2:
                         GL11.glTranslatef(x + 0.5F, y + 0.25F, z + 0.74F);
+                        rotation = 0.0F;
                         break;
                     case 3:
                         GL11.glTranslatef(x + 0.5F, y + 0.25F, z + 0.26F);

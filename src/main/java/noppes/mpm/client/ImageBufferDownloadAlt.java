@@ -25,7 +25,7 @@ public class ImageBufferDownloadAlt extends ImageBufferDownload {
 
     @Override
     public BufferedImage parseUserSkin(BufferedImage bufferedimage) {
-        if (this.version) {
+        if (this.version || bufferedimage.getHeight(null) == bufferedimage.getWidth(null)) {
             imageWidth = bufferedimage.getWidth(null);
             imageHeight = bufferedimage.getHeight(null);
 
@@ -40,7 +40,7 @@ public class ImageBufferDownloadAlt extends ImageBufferDownload {
             return bufferedimage1;
         } else {
             imageWidth = bufferedimage.getWidth(null);
-            imageHeight = imageWidth / 2;
+            imageHeight = bufferedimage.getHeight(null) == imageWidth ? imageWidth : imageWidth / 2;
 
             BufferedImage bufferedimage1 = new BufferedImage(imageWidth, imageHeight, 2);
             Graphics g = bufferedimage1.getGraphics();
@@ -48,7 +48,7 @@ public class ImageBufferDownloadAlt extends ImageBufferDownload {
             g.dispose();
             imageData = ((DataBufferInt) bufferedimage1.getRaster().getDataBuffer()).getData();
 
-            setAreaTransparent(imageWidth / 2, 0, imageWidth, imageHeight / 2);
+            setAreaTransparent(imageWidth / 2, 0, imageWidth, imageHeight == imageWidth ? imageHeight / 4 : imageHeight / 2);
             return bufferedimage1;
         }
     }

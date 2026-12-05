@@ -18,3 +18,5 @@ plugins {
 }
 
 rootProject.name = 'groqart-models'
+
+includeBuild('../Angelica')

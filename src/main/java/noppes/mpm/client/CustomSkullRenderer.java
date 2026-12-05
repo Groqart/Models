@@ -3,6 +3,7 @@ package noppes.mpm.client;
 import com.mojang.authlib.GameProfile;
 import net.minecraft.client.model.ModelBase;
 import net.minecraft.client.model.ModelRenderer;
+import net.minecraft.client.renderer.tileentity.TileEntitySpecialRenderer;
 import net.minecraft.client.renderer.tileentity.TileEntitySkullRenderer;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.StringUtils;
@@ -15,9 +16,14 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.entity.player.EntityPlayer;
 import noppes.mpm.ModelData;
 
+import java.lang.reflect.InvocationTargetException;
+import java.lang.reflect.Method;
+
 public class CustomSkullRenderer extends TileEntitySkullRenderer {
     private static final ModelBase DUMMY_MODEL = new ModelBase() {};
 
+    private final TileEntitySpecialRenderer fallbackRenderer;
+    private final Method fallbackRenderMethod;
     private final ModelRenderer baseHead64;
     private final ModelRenderer hatHead64;
     private final ModelHeadwear solidHeadwear64;
@@ -25,13 +31,28 @@ public class CustomSkullRenderer extends TileEntitySkullRenderer {
     private final ModelRenderer hatHead32;
     private final ModelHeadwear solidHeadwear32;
 
-    public CustomSkullRenderer() {
+    public CustomSkullRenderer(TileEntitySpecialRenderer fallbackRenderer) {
+        this.fallbackRenderer = fallbackRenderer;
+        this.fallbackRenderMethod = findFallbackRenderMethod(fallbackRenderer);
         baseHead64 = createHead(0, 0, 64);
         hatHead64 = createHead(32, 0, 64);
         solidHeadwear64 = new ModelHeadwear(DUMMY_MODEL);
         baseHead32 = createHead(0, 0, 32);
         hatHead32 = createHead(32, 0, 32);
         solidHeadwear32 = new ModelHeadwear(DUMMY_MODEL, true);
+    }
+
+    private static Method findFallbackRenderMethod(TileEntitySpecialRenderer renderer) {
+        if (renderer == null || renderer instanceof TileEntitySkullRenderer) {
+            return null;
+        }
+
+        try {
+            return renderer.getClass().getMethod("renderSkull", float.class, float.class, float.class,
+                    int.class, float.class, int.class, GameProfile.class);
+        } catch (NoSuchMethodException ignored) {
+            return null;
+        }
     }
 
     private static ModelRenderer createHead(int textureX, int textureY, int textureHeight) {
@@ -43,59 +64,20 @@ public class CustomSkullRenderer extends TileEntitySkullRenderer {
 
     @Override
     public void func_152674_a(float x, float y, float z, int facing, float rotation, int skullType, GameProfile profile) {
-        if (skullType != 3 || profile == null || StringUtils.isNullOrEmpty(profile.getName())) {
-            super.func_152674_a(x, y, z, facing, rotation, skullType, profile);
+        CustomSkin skin = getCustomSkin(profile);
+        if (skullType != 3 || skin == null) {
+            renderFallback(x, y, z, facing, rotation, skullType, profile);
             return;
         }
 
-        String url = null;
-        int modelType = 0;
-        byte headwear = 2;
-
-        // 1. Сначала проверяем онлайн-игрока в текущем мире
-        Minecraft mc = Minecraft.getMinecraft();
-        if (mc.theWorld != null) {
-            EntityPlayer player = mc.theWorld.getPlayerEntityByName(profile.getName());
-            if (player != null) {
-                ModelData data = ModelData.getData(player);
-                if (data != null && data.url != null && !data.url.trim().isEmpty()) {
-                    url = data.url.trim();
-                    modelType = data.modelType;
-                    headwear = data.headwear;
-                }
-            }
-        }
-
-        // 2. Если игрок оффлайн или у него не прогрузился ModelData — берём из реестра
-        if (url == null) {
-            SkinRecord record = ClientCacheController.getSkinRecord(profile.getName());
-            if (record != null && record.url != null && !record.url.trim().isEmpty()) {
-                url = record.url.trim();
-                modelType = record.modelType;
-                headwear = record.headwear;
-            }
-        }
-
-        if (url == null || url.isEmpty()) {
-            super.func_152674_a(x, y, z, facing, rotation, skullType, profile);
-            return;
-        }
-
-        boolean is64 = modelType > 0;
-        ImageData image;
-        if (!url.startsWith("http://") && !url.startsWith("https://")) {
-            ResourceLocation loc = new ResourceLocation(url);
-            image = ClientCacheController.getTexture(loc.getResourcePath());
-        } else {
-            ResourceLocation location = new ResourceLocation("skins/" + (modelType + "_" + url).hashCode());
-            image = ClientCacheController.getPlayerSkin(url, is64, location);
-        }
+        ImageData image = getImageData(skin);
 
         if (image == null || !image.imageLoaded() || image.getLocation() == null) {
-            super.func_152674_a(x, y, z, facing, rotation, skullType, profile);
+            renderFallback(x, y, z, facing, rotation, skullType, profile);
             return;
         }
 
+        boolean is64 = image.getTotalHeight() >= 64;
         bindTexture(image.getLocation());
         GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
         boolean cullEnabled = GL11.glIsEnabled(GL11.GL_CULL_FACE);
@@ -138,11 +120,11 @@ public class CustomSkullRenderer extends TileEntitySkullRenderer {
             base.rotateAngleY = yaw;
             base.render(scale);
 
-            if (headwear == 2) {
+            if (skin.headwear == 2) {
                 ModelHeadwear solid = is64 ? solidHeadwear64 : solidHeadwear32;
                 solid.rotateAngleY = yaw;
                 solid.render(scale);
-            } else if (headwear == 1) {
+            } else if (skin.headwear == 1) {
                 ModelRenderer hat = is64 ? hatHead64 : hatHead32;
                 hat.rotateAngleY = yaw;
                 hat.render(scale);
@@ -152,6 +134,97 @@ public class CustomSkullRenderer extends TileEntitySkullRenderer {
             setEnabled(GL11.GL_CULL_FACE, cullEnabled);
             setEnabled(GL12.GL_RESCALE_NORMAL, rescaleEnabled);
             setEnabled(GL11.GL_ALPHA_TEST, alphaEnabled);
+        }
+    }
+
+    public boolean hasLoadedCustomSkin(GameProfile profile) {
+        CustomSkin skin = getCustomSkin(profile);
+        if (skin == null) {
+            return false;
+        }
+
+        ImageData image = getImageData(skin);
+        return image != null && image.imageLoaded() && image.getLocation() != null;
+    }
+
+    private CustomSkin getCustomSkin(GameProfile profile) {
+        if (profile == null || StringUtils.isNullOrEmpty(profile.getName())) {
+            return null;
+        }
+
+        String url = null;
+        int modelType = 0;
+        byte headwear = 2;
+
+        Minecraft mc = Minecraft.getMinecraft();
+        if (mc.theWorld != null) {
+            EntityPlayer player = mc.theWorld.getPlayerEntityByName(profile.getName());
+            if (player != null) {
+                ModelData data = ModelData.getData(player);
+                if (data != null && data.url != null && !data.url.trim().isEmpty()) {
+                    url = data.url.trim();
+                    modelType = data.modelType;
+                    headwear = data.headwear;
+                }
+            }
+        }
+
+        if (url == null) {
+            SkinRecord record = ClientCacheController.getSkinRecord(profile.getName());
+            if (record != null && record.url != null && !record.url.trim().isEmpty()) {
+                url = record.url.trim();
+                modelType = record.modelType;
+                headwear = record.headwear;
+            }
+        }
+
+        return url == null || url.isEmpty() ? null : new CustomSkin(url, modelType, headwear);
+    }
+
+    private static ImageData getImageData(CustomSkin skin) {
+        if (!skin.url.startsWith("http://") && !skin.url.startsWith("https://")) {
+            ResourceLocation location = new ResourceLocation(skin.url);
+            return ClientCacheController.getTexture(location.getResourcePath());
+        }
+
+        ResourceLocation location = new ResourceLocation("skins/" + (skin.modelType + "_" + skin.url).hashCode());
+        return ClientCacheController.getPlayerSkin(skin.url, skin.modelType > 0, location);
+    }
+
+    private void renderFallback(float x, float y, float z, int facing, float rotation, int skullType, GameProfile profile) {
+        if (fallbackRenderer instanceof TileEntitySkullRenderer) {
+            ((TileEntitySkullRenderer) fallbackRenderer).func_152674_a(x, y, z, facing, rotation, skullType, profile);
+            return;
+        }
+
+        if (fallbackRenderMethod != null) {
+            try {
+                fallbackRenderMethod.invoke(fallbackRenderer, x, y, z, facing, rotation, skullType, profile);
+                return;
+            } catch (IllegalAccessException ignored) {
+            } catch (InvocationTargetException exception) {
+                Throwable cause = exception.getCause();
+                if (cause instanceof RuntimeException) {
+                    throw (RuntimeException) cause;
+                }
+                if (cause instanceof Error) {
+                    throw (Error) cause;
+                }
+            }
+        }
+
+        super.func_152674_a(x, y, z, facing, rotation, skullType, profile);
+    }
+
+    private static final class CustomSkin {
+        private final String url;
+        private final int modelType;
+        private final byte headwear;
+
+        private CustomSkin(String url, int modelType, byte headwear) {
+            this.url = url;
+            this.modelType = modelType;
+            this.headwear = headwear;
         }
     }
 

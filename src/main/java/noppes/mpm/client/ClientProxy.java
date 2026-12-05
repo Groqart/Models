@@ -4,14 +4,20 @@ import cpw.mods.fml.client.registry.ClientRegistry;
 import cpw.mods.fml.client.registry.RenderingRegistry;
 import cpw.mods.fml.common.FMLCommonHandler;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.tileentity.TileEntityRendererDispatcher;
+import net.minecraft.client.renderer.tileentity.TileEntitySpecialRenderer;
 import net.minecraft.client.renderer.texture.TextureManager;
 import net.minecraft.client.settings.KeyBinding;
 import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.init.Items;
+import net.minecraft.item.ItemStack;
 import net.minecraft.tileentity.TileEntitySkull;
 import net.minecraft.client.renderer.tileentity.TileEntitySkullRenderer;
 import net.minecraft.util.ReportedException;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.world.World;
+import net.minecraftforge.client.IItemRenderer;
+import net.minecraftforge.client.MinecraftForgeClient;
 import net.minecraftforge.common.MinecraftForge;
 import noppes.mpm.CommonProxy;
 import noppes.mpm.ModelData;
@@ -40,9 +46,20 @@ public class ClientProxy extends CommonProxy{
 		MinecraftForge.EVENT_BUS.register(new RenderEvent());
 
 		RenderingRegistry.registerEntityRenderingHandler(EntityPlayer.class, RenderEvent.renderer);
-		CustomSkullRenderer skullRenderer = new CustomSkullRenderer();
+	}
+
+	@Override
+	public void postLoad() {
+		TileEntitySpecialRenderer previousRenderer = TileEntityRendererDispatcher.instance.getSpecialRendererByClass(TileEntitySkull.class);
+		CustomSkullRenderer skullRenderer = new CustomSkullRenderer(previousRenderer);
 		ClientRegistry.bindTileEntitySpecialRenderer(TileEntitySkull.class, skullRenderer);
 		TileEntitySkullRenderer.field_147536_b = skullRenderer;
+
+		ItemStack playerSkull = new ItemStack(Items.skull, 1, 3);
+		IItemRenderer previousItemRenderer = MinecraftForgeClient.getItemRenderer(playerSkull, IItemRenderer.ItemRenderType.INVENTORY);
+		if (previousItemRenderer != null) {
+			MinecraftForgeClient.registerItemRenderer(Items.skull, new CustomItemSkullRenderer(previousItemRenderer, skullRenderer));
+		}
 	}
 
 	public ModelData getClientPlayerData(EntityPlayer player) {
